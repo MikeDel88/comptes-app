@@ -1,0 +1,153 @@
+@if (compte(); as compte) {
+  <section class="mx-auto max-w-2xl">
+    <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ compte.nom }}</h1>
+        <span
+          class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+          [class]="badgeClasses(compte.type)"
+        >
+          {{ libelleType(compte.type) }}
+        </span>
+      </div>
+      <div class="flex items-center gap-2">
+        <a
+          [routerLink]="['..', compte.id, 'operations']"
+          class="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+        >
+          Opérations
+        </a>
+        <a
+          [routerLink]="['..', compte.id, 'modifier']"
+          class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+        >
+          Modifier
+        </a>
+        <a
+          routerLink=".."
+          class="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+        >
+          Retour
+        </a>
+      </div>
+    </header>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div class="grid gap-6 sm:grid-cols-2">
+        <div>
+          <p class="text-sm font-medium text-slate-500">Solde actuel</p>
+          <p
+            class="mt-1 text-4xl font-bold tabular-nums"
+            [class]="compte.solde < 0 ? 'text-red-600' : 'text-slate-900'"
+          >
+            {{ compte.solde | number: '1.2-2' }}&nbsp;€
+          </p>
+        </div>
+        <div>
+          <p class="text-sm font-medium text-slate-500">Solde théorique</p>
+          <p
+            class="mt-1 text-4xl font-bold tabular-nums"
+            [class]="soldeTheorique() < 0 ? 'text-red-600' : 'text-slate-400'"
+          >
+            {{ soldeTheorique() | number: '1.2-2' }}&nbsp;€
+          </p>
+          <p class="mt-1 text-xs text-slate-500">
+            @if (nombreEnAttente() > 0) {
+              Avec {{ nombreEnAttente() }} opération{{ nombreEnAttente() > 1 ? 's' : '' }} en
+              attente.
+            } @else {
+              Aucune opération en attente.
+            }
+          </p>
+        </div>
+      </div>
+
+      <dl class="mt-6 grid gap-4 border-t border-slate-100 pt-6 sm:grid-cols-2">
+        <div>
+          <dt class="text-sm font-medium text-slate-500">Type de compte</dt>
+          <dd class="mt-1 text-sm text-slate-900">{{ libelleType(compte.type) }}</dd>
+        </div>
+        <div>
+          <dt class="text-sm font-medium text-slate-500">Date de création</dt>
+          <dd class="mt-1 text-sm text-slate-900">
+            {{ compte.dateCreation | date: 'dd/MM/yyyy' }}
+          </dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <h2 class="mb-4 text-lg font-semibold text-slate-900">Évolution du solde</h2>
+      <app-graphique-solde [points]="historiqueSolde()" />
+    </div>
+
+    @if (operationsEnAttente().length > 0) {
+      <div class="mt-6">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="text-lg font-semibold text-slate-900">Opérations en attente</h2>
+          <a
+            [routerLink]="['..', compte.id, 'operations']"
+            class="text-sm font-medium text-blue-600 hover:underline"
+          >
+            Toutes les opérations
+          </a>
+        </div>
+        <ul class="flex flex-col gap-3">
+          @for (operation of operationsEnAttente(); track operation.id) {
+            <li
+              class="flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+            >
+              <div class="flex flex-col items-start gap-1">
+                <span
+                  class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+                  [class]="operationBadgeClasses(operation.type)"
+                >
+                  {{ libelleTypeOperation(operation.type) }}
+                </span>
+                <span class="relative inline-flex items-center">
+                  <select
+                    class="cursor-pointer appearance-none rounded-full border-0 py-0.5 pl-2.5 pr-6 text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                    [class]="statutBadgeClasses(operation.statut)"
+                    [value]="operation.statut"
+                    [attr.aria-label]="'Statut de ' + operation.libelle"
+                    (change)="changerStatut(operation, $event)"
+                  >
+                    @for (statut of statutsOperation; track statut.valeur) {
+                      <option
+                        [value]="statut.valeur"
+                        [selected]="statut.valeur === operation.statut"
+                      >
+                        {{ statut.libelle }}
+                      </option>
+                    }
+                  </select>
+                  <span aria-hidden="true" class="pointer-events-none absolute right-2 text-[10px]">
+                    ▾
+                  </span>
+                </span>
+              </div>
+
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-semibold text-slate-900">{{ operation.libelle }}</p>
+                <p class="text-xs text-slate-500">{{ operation.date | date: 'dd/MM/yyyy' }}</p>
+              </div>
+
+              <p class="text-lg font-bold tabular-nums text-slate-400">
+                {{ montantSigne(operation) | number: '1.2-2' }}&nbsp;€
+              </p>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </section>
+} @else {
+  <div
+    class="mx-auto flex max-w-2xl flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-slate-300 bg-white px-6 py-16 text-center"
+  >
+    <p class="text-lg font-medium text-slate-700">Compte introuvable</p>
+    <a routerLink=".." class="text-sm font-medium text-blue-600 hover:underline">
+      Retour à la liste des comptes
+    </a>
+  </div>
+}

@@ -1,0 +1,731 @@
+@if (budget(); as b) {
+  <section class="flex flex-col gap-6">
+    <div class="flex items-center justify-between">
+      <div>
+        <a routerLink="/budgets" class="text-sm font-medium text-blue-600 hover:text-blue-700">
+          ← Budgets
+        </a>
+        <h1 class="mt-1 text-2xl font-bold capitalize tracking-tight text-slate-900">
+          {{ titreMois() }}
+        </h1>
+        <p class="text-sm text-slate-500">{{ compte()?.nom ?? 'Compte supprimé' }}</p>
+      </div>
+    </div>
+
+    @if (synthese(); as s) {
+      <dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <dt class="text-sm text-slate-500">Revenus</dt>
+          <dd class="mt-1 text-lg font-semibold text-emerald-600">
+            {{ s.totalRevenus | number: '1.2-2' }}&nbsp;€
+          </dd>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <dt class="text-sm text-slate-500">Dépenses</dt>
+          <dd class="mt-1 text-lg font-semibold text-red-600">
+            {{ s.totalDepenses | number: '1.2-2' }}&nbsp;€
+          </dd>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <dt class="text-sm text-slate-500">Reste à payer</dt>
+          <dd class="mt-1 text-lg font-semibold text-amber-600">
+            {{ s.resteAPayer | number: '1.2-2' }}&nbsp;€
+          </dd>
+        </div>
+        <div
+          class="rounded-2xl border p-4 shadow-sm"
+          [class.border-emerald-200]="s.resteAVivre >= 0"
+          [class.bg-emerald-50]="s.resteAVivre >= 0"
+          [class.border-red-200]="s.resteAVivre < 0"
+          [class.bg-red-50]="s.resteAVivre < 0"
+        >
+          <dt class="text-sm text-slate-600">Reste à vivre</dt>
+          <dd
+            class="mt-1 text-lg font-bold"
+            [class.text-emerald-700]="s.resteAVivre >= 0"
+            [class.text-red-700]="s.resteAVivre < 0"
+          >
+            {{ s.resteAVivre | number: '1.2-2' }}&nbsp;€
+          </dd>
+          <p class="mt-1 text-xs text-slate-500">Dépenses possibles une fois tout payé.</p>
+          @if (s.totalEnveloppes > 0) {
+            <p class="mt-1 text-xs text-slate-600">
+              Hors enveloppes :
+              <span
+                class="font-semibold"
+                [class.text-emerald-700]="s.resteAVivreHorsEnveloppes >= 0"
+                [class.text-red-700]="s.resteAVivreHorsEnveloppes < 0"
+              >
+                {{ s.resteAVivreHorsEnveloppes | number: '1.2-2' }}&nbsp;€
+              </span>
+            </p>
+          }
+        </div>
+      </dl>
+    }
+
+    <form
+      [formGroup]="ligneForm"
+      (ngSubmit)="ajouterLigne()"
+      class="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+    >
+      <label class="flex flex-col gap-1.5">
+        <span class="text-sm font-medium text-slate-700">Type</span>
+        <select
+          formControlName="type"
+          class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+        >
+          @for (type of typesLigne; track type.valeur) {
+            <option [value]="type.valeur">{{ type.libelle }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="flex min-w-40 flex-1 flex-col gap-1.5">
+        <span class="text-sm font-medium text-slate-700">Libellé</span>
+        <input
+          type="text"
+          formControlName="libelle"
+          placeholder="Ex. : Salaire, Loyer…"
+          class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+        />
+      </label>
+
+      <label class="flex flex-col gap-1.5">
+        <span class="text-sm font-medium text-slate-700">Montant</span>
+        <input
+          type="number"
+          step="0.01"
+          min="0"
+          formControlName="montant"
+          class="w-32 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+        />
+      </label>
+
+      <label class="flex flex-col gap-1.5">
+        <span class="text-sm font-medium text-slate-700">Date</span>
+        <input
+          type="date"
+          formControlName="date"
+          class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+        />
+      </label>
+
+      @if (typeLigne() === 'depense') {
+        <label class="flex flex-col gap-1.5">
+          <span class="text-sm font-medium text-slate-700">Virement vers (optionnel)</span>
+          <select
+            formControlName="compteDestinationId"
+            class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+          >
+            <option value="">Aucun — dépense simple</option>
+            @for (compte of comptesDestination(); track compte.id) {
+              <option [value]="compte.id">{{ compte.nom }}</option>
+            }
+          </select>
+        </label>
+      }
+
+      <button
+        type="submit"
+        class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+      >
+        Ajouter
+      </button>
+
+      @if (ligneForm.invalid && ligneForm.touched) {
+        <small class="w-full text-sm text-red-600">
+          Le libellé, un montant supérieur à zéro et la date sont requis.
+        </small>
+      }
+    </form>
+
+    @if (nbLignesSansOperation() > 0) {
+      <div
+        class="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+      >
+        <div class="min-w-40 flex-1">
+          <p class="text-sm font-medium text-slate-700">Créer toutes les opérations</p>
+          <p class="text-xs text-slate-500">
+            Génère l'opération de chaque ligne datée (date et montant de la ligne), hors virements
+            programmés et lignes déjà converties.
+          </p>
+        </div>
+        <label class="flex flex-col gap-1" [formGroup]="operationsLotForm">
+          <span class="text-xs font-medium text-slate-600">Statut</span>
+          <select
+            formControlName="statut"
+            class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+          >
+            @for (statut of statutsOperation; track statut.valeur) {
+              <option [value]="statut.valeur">{{ statut.libelle }}</option>
+            }
+          </select>
+        </label>
+        <label class="flex flex-col gap-1" [formGroup]="operationsLotForm">
+          <span class="text-xs font-medium text-slate-600">Moyen de paiement</span>
+          <select
+            formControlName="moyenPaiement"
+            class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+          >
+            @for (moyen of moyensPaiement; track moyen.valeur) {
+              <option [value]="moyen.valeur">{{ moyen.libelle }}</option>
+            }
+          </select>
+        </label>
+        <button
+          type="button"
+          (click)="creerToutesLesOperations()"
+          class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+        >
+          Créer {{ nbLignesSansOperation() }} opération{{ nbLignesSansOperation() > 1 ? 's' : '' }}
+        </button>
+      </div>
+    }
+
+    <div class="grid gap-6 lg:grid-cols-2">
+      <div>
+        <h2 class="mb-3 text-lg font-semibold text-slate-900">Revenus</h2>
+        @if (revenus().length === 0) {
+          <p
+            class="rounded-2xl border-2 border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-500"
+          >
+            Aucun revenu prévu ce mois-ci.
+          </p>
+        } @else {
+          <ul class="flex flex-col gap-2">
+            @for (ligne of revenus(); track ligne.id) {
+              <li
+                class="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm"
+              >
+                <input
+                  type="checkbox"
+                  [checked]="ligne.pointee"
+                  (change)="basculerPointage(ligne)"
+                  title="Revenu encaissé"
+                  class="size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                />
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-sm font-medium text-slate-900">{{ ligne.libelle }}</p>
+                  @if (ligne.date) {
+                    <p class="text-xs text-slate-500">{{ ligne.date | date: 'dd/MM/yyyy' }}</p>
+                  }
+                </div>
+                @if (ligneEnEditionId() === ligne.id) {
+                  <div class="flex items-center gap-1.5">
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      [formControl]="montantEdition"
+                      (keydown.enter)="validerEdition(ligne)"
+                      (keydown.escape)="annulerEdition()"
+                      class="w-24 rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                    />
+                    <button
+                      type="button"
+                      (click)="validerEdition(ligne)"
+                      class="rounded-lg bg-blue-600 px-2 py-1 text-xs font-semibold text-white transition hover:bg-blue-700"
+                    >
+                      OK
+                    </button>
+                    <button
+                      type="button"
+                      (click)="annulerEdition()"
+                      class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
+                    >
+                      Annuler
+                    </button>
+                  </div>
+                } @else {
+                  <button
+                    type="button"
+                    (click)="demarrerEdition(ligne)"
+                    title="Modifier le montant"
+                    class="text-sm font-semibold text-emerald-600 hover:underline"
+                  >
+                    +{{ ligne.montant | number: '1.2-2' }}&nbsp;€
+                  </button>
+                }
+                @if (ligne.operationId) {
+                  <span
+                    class="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700"
+                  >
+                    Opération créée
+                  </span>
+                  @if (ecartOperation(ligne); as ecart) {
+                    <span
+                      class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                      [class.bg-emerald-50]="ecart > 0"
+                      [class.text-emerald-700]="ecart > 0"
+                      [class.bg-red-50]="ecart < 0"
+                      [class.text-red-700]="ecart < 0"
+                      [title]="
+                        ecart > 0
+                          ? 'Opération plus élevée que le montant budgété'
+                          : 'Opération plus faible que le montant budgété'
+                      "
+                    >
+                      Écart : {{ ecart > 0 ? '+' : '−' }}{{ valeurAbsolue(ecart) | number: '1.2-2'
+                      }}&nbsp;€
+                    </span>
+                  }
+                } @else if (!ligne.compteDestinationId) {
+                  <button
+                    type="button"
+                    (click)="demarrerOperation(ligne)"
+                    class="text-sm text-slate-400 transition hover:text-blue-600"
+                  >
+                    {{ ligne.date ? "Créer l'opération" : 'Ajouter une opération' }}
+                  </button>
+                }
+                <button
+                  type="button"
+                  (click)="supprimerLigne(ligne)"
+                  class="text-sm text-slate-400 transition hover:text-red-600"
+                >
+                  Supprimer
+                </button>
+
+                @if (!ligne.date && !ligne.compteDestinationId) {
+                  <div class="w-full">
+                    <div class="flex items-center justify-between text-xs text-slate-500">
+                      <span>
+                        Consommé : {{ consommationEnveloppe(ligne) | number: '1.2-2' }}&nbsp;€ /
+                        {{ ligne.montant | number: '1.2-2' }}&nbsp;€
+                        ({{ ligne.operationIds?.length ?? 0 }} opération{{
+                          (ligne.operationIds?.length ?? 0) > 1 ? 's' : ''
+                        }})
+                      </span>
+                      <span class="flex items-center gap-2">
+                        @if (ecartEnveloppe(ligne); as ecart) {
+                          <span
+                            class="rounded-full px-2 py-0.5 font-semibold"
+                            [class.bg-red-50]="ecart > 0"
+                            [class.text-red-700]="ecart > 0"
+                            [class.bg-emerald-50]="ecart < 0"
+                            [class.text-emerald-700]="ecart < 0"
+                          >
+                            {{ ecart > 0 ? 'Dépassement' : 'Reste' }} :
+                            {{ valeurAbsolue(ecart) | number: '1.2-2' }}&nbsp;€
+                          </span>
+                        }
+                        <span
+                          class="font-medium"
+                          [class.text-red-600]="progressionEnveloppe(ligne) > 100"
+                        >
+                          {{ progressionEnveloppe(ligne) | number: '1.0-0' }}&nbsp;%
+                        </span>
+                      </span>
+                    </div>
+                    <div class="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        class="h-full rounded-full transition-all"
+                        [class.bg-blue-500]="progressionEnveloppe(ligne) <= 100"
+                        [class.bg-red-500]="progressionEnveloppe(ligne) > 100"
+                        [style.width.%]="
+                          progressionEnveloppe(ligne) > 100 ? 100 : progressionEnveloppe(ligne)
+                        "
+                      ></div>
+                    </div>
+                  </div>
+                }
+
+                @if (ligneOperationId() === ligne.id) {
+                  <div
+                    class="flex w-full flex-wrap items-end gap-3 rounded-xl bg-slate-50 p-3"
+                  >
+                    <label class="flex min-w-36 flex-1 flex-col gap-1">
+                      <span class="text-xs font-medium text-slate-600">Libellé</span>
+                      <input
+                        type="text"
+                        placeholder="Ex. : Carrefour, EDF…"
+                        [formControl]="operationForm.controls.libelle"
+                        class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                      />
+                    </label>
+                    <label class="flex flex-col gap-1">
+                      <span class="text-xs font-medium text-slate-600">Date</span>
+                      <input
+                        type="date"
+                        [formControl]="operationForm.controls.date"
+                        class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                      />
+                    </label>
+                    <label class="flex flex-col gap-1">
+                      <span class="text-xs font-medium text-slate-600">Montant</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        [formControl]="operationForm.controls.montant"
+                        class="w-28 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                      />
+                    </label>
+                    @if (!ligne.date && !ligne.compteDestinationId) {
+                      <label class="flex flex-col gap-1">
+                        <span class="text-xs font-medium text-slate-600">
+                          Virement vers (optionnel)
+                        </span>
+                        <select
+                          [formControl]="operationForm.controls.compteDestinationId"
+                          class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                        >
+                          <option value="">Aucun — opération simple</option>
+                          @for (compte of comptesDestination(); track compte.id) {
+                            <option [value]="compte.id">{{ compte.nom }}</option>
+                          }
+                        </select>
+                      </label>
+                    }
+                    @if (!operationVersCompte()) {
+                      <label class="flex flex-col gap-1">
+                        <span class="text-xs font-medium text-slate-600">Statut</span>
+                        <select
+                          [formControl]="operationForm.controls.statut"
+                          class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                        >
+                          @for (statut of statutsOperation; track statut.valeur) {
+                            <option [value]="statut.valeur">{{ statut.libelle }}</option>
+                          }
+                        </select>
+                      </label>
+                      <label class="flex flex-col gap-1">
+                        <span class="text-xs font-medium text-slate-600">Moyen de paiement</span>
+                        <select
+                          [formControl]="operationForm.controls.moyenPaiement"
+                          class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                        >
+                          @for (moyen of moyensPaiement; track moyen.valeur) {
+                            <option [value]="moyen.valeur">{{ moyen.libelle }}</option>
+                          }
+                        </select>
+                      </label>
+                    } @else {
+                      <p class="pb-1.5 text-xs text-slate-500">
+                        Virement réalisé immédiatement (débit du compte budgété).
+                      </p>
+                    }
+                    <div class="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        (click)="creerOperation(ligne)"
+                        class="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+                      >
+                        Créer
+                      </button>
+                      <button
+                        type="button"
+                        (click)="annulerOperation()"
+                        class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+                      >
+                        Annuler
+                      </button>
+                    </div>
+                    @if (operationForm.invalid && operationForm.touched) {
+                      <small class="w-full text-sm text-red-600">
+                        Le libellé, la date et un montant supérieur à zéro sont requis.
+                      </small>
+                    }
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      <div>
+        <h2 class="mb-3 text-lg font-semibold text-slate-900">Dépenses</h2>
+        @if (depenses().length === 0) {
+          <p
+            class="rounded-2xl border-2 border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-500"
+          >
+            Aucune dépense prévue ce mois-ci.
+          </p>
+        } @else {
+          <ul class="flex flex-col gap-2">
+            @for (ligne of depenses(); track ligne.id) {
+              <li
+                class="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm"
+              >
+                <input
+                  type="checkbox"
+                  [checked]="ligne.pointee"
+                  (change)="basculerPointage(ligne)"
+                  [title]="
+                    ligne.compteDestinationId
+                      ? 'Cocher exécute le virement, décocher l\'annule'
+                      : 'Dépense payée'
+                  "
+                  class="size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                />
+                <div class="min-w-0 flex-1">
+                  <p
+                    class="truncate text-sm font-medium text-slate-900"
+                    [class.line-through]="ligne.pointee"
+                    [class.text-slate-400]="ligne.pointee"
+                  >
+                    {{ ligne.libelle }}
+                  </p>
+                  @if (ligne.date || ligne.compteDestinationId) {
+                    <p class="text-xs text-slate-500">
+                      @if (ligne.date) {
+                        {{ ligne.date | date: 'dd/MM/yyyy' }}
+                      }
+                      @if (ligne.compteDestinationId) {
+                        @if (ligne.date) {
+                          ·
+                        }
+                        virement vers {{ nomCompte(ligne.compteDestinationId) }}
+                        @if (ligne.pointee) {
+                          <span class="font-medium text-emerald-600">(effectué)</span>
+                        } @else {
+                          (programmé)
+                        }
+                      }
+                    </p>
+                  }
+                </div>
+                @if (ligneEnEditionId() === ligne.id) {
+                  <div class="flex items-center gap-1.5">
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      [formControl]="montantEdition"
+                      (keydown.enter)="validerEdition(ligne)"
+                      (keydown.escape)="annulerEdition()"
+                      class="w-24 rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                    />
+                    <button
+                      type="button"
+                      (click)="validerEdition(ligne)"
+                      class="rounded-lg bg-blue-600 px-2 py-1 text-xs font-semibold text-white transition hover:bg-blue-700"
+                    >
+                      OK
+                    </button>
+                    <button
+                      type="button"
+                      (click)="annulerEdition()"
+                      class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
+                    >
+                      Annuler
+                    </button>
+                  </div>
+                } @else if (ligne.virementId) {
+                  <span
+                    title="Dépointez le virement pour modifier son montant"
+                    class="text-sm font-semibold text-red-600"
+                  >
+                    −{{ ligne.montant | number: '1.2-2' }}&nbsp;€
+                  </span>
+                } @else {
+                  <button
+                    type="button"
+                    (click)="demarrerEdition(ligne)"
+                    title="Modifier le montant"
+                    class="text-sm font-semibold text-red-600 hover:underline"
+                  >
+                    −{{ ligne.montant | number: '1.2-2' }}&nbsp;€
+                  </button>
+                }
+                @if (ligne.operationId) {
+                  <span
+                    class="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700"
+                  >
+                    Opération créée
+                  </span>
+                  @if (ecartOperation(ligne); as ecart) {
+                    <span
+                      class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                      [class.bg-red-50]="ecart > 0"
+                      [class.text-red-700]="ecart > 0"
+                      [class.bg-emerald-50]="ecart < 0"
+                      [class.text-emerald-700]="ecart < 0"
+                      [title]="
+                        ecart > 0
+                          ? 'Opération plus élevée que le montant budgété'
+                          : 'Opération plus faible que le montant budgété'
+                      "
+                    >
+                      Écart : {{ ecart > 0 ? '+' : '−' }}{{ valeurAbsolue(ecart) | number: '1.2-2'
+                      }}&nbsp;€
+                    </span>
+                  }
+                } @else if (!ligne.compteDestinationId) {
+                  <button
+                    type="button"
+                    (click)="demarrerOperation(ligne)"
+                    class="text-sm text-slate-400 transition hover:text-blue-600"
+                  >
+                    {{ ligne.date ? "Créer l'opération" : 'Ajouter une opération' }}
+                  </button>
+                }
+                <button
+                  type="button"
+                  (click)="supprimerLigne(ligne)"
+                  class="text-sm text-slate-400 transition hover:text-red-600"
+                >
+                  Supprimer
+                </button>
+
+                @if (!ligne.date && !ligne.compteDestinationId) {
+                  <div class="w-full">
+                    <div class="flex items-center justify-between text-xs text-slate-500">
+                      <span>
+                        Consommé : {{ consommationEnveloppe(ligne) | number: '1.2-2' }}&nbsp;€ /
+                        {{ ligne.montant | number: '1.2-2' }}&nbsp;€
+                        ({{ ligne.operationIds?.length ?? 0 }} opération{{
+                          (ligne.operationIds?.length ?? 0) > 1 ? 's' : ''
+                        }})
+                      </span>
+                      <span class="flex items-center gap-2">
+                        @if (ecartEnveloppe(ligne); as ecart) {
+                          <span
+                            class="rounded-full px-2 py-0.5 font-semibold"
+                            [class.bg-red-50]="ecart > 0"
+                            [class.text-red-700]="ecart > 0"
+                            [class.bg-emerald-50]="ecart < 0"
+                            [class.text-emerald-700]="ecart < 0"
+                          >
+                            {{ ecart > 0 ? 'Dépassement' : 'Reste' }} :
+                            {{ valeurAbsolue(ecart) | number: '1.2-2' }}&nbsp;€
+                          </span>
+                        }
+                        <span
+                          class="font-medium"
+                          [class.text-red-600]="progressionEnveloppe(ligne) > 100"
+                        >
+                          {{ progressionEnveloppe(ligne) | number: '1.0-0' }}&nbsp;%
+                        </span>
+                      </span>
+                    </div>
+                    <div class="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        class="h-full rounded-full transition-all"
+                        [class.bg-blue-500]="progressionEnveloppe(ligne) <= 100"
+                        [class.bg-red-500]="progressionEnveloppe(ligne) > 100"
+                        [style.width.%]="
+                          progressionEnveloppe(ligne) > 100 ? 100 : progressionEnveloppe(ligne)
+                        "
+                      ></div>
+                    </div>
+                  </div>
+                }
+
+                @if (ligneOperationId() === ligne.id) {
+                  <div
+                    class="flex w-full flex-wrap items-end gap-3 rounded-xl bg-slate-50 p-3"
+                  >
+                    <label class="flex min-w-36 flex-1 flex-col gap-1">
+                      <span class="text-xs font-medium text-slate-600">Libellé</span>
+                      <input
+                        type="text"
+                        placeholder="Ex. : Carrefour, EDF…"
+                        [formControl]="operationForm.controls.libelle"
+                        class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                      />
+                    </label>
+                    <label class="flex flex-col gap-1">
+                      <span class="text-xs font-medium text-slate-600">Date</span>
+                      <input
+                        type="date"
+                        [formControl]="operationForm.controls.date"
+                        class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                      />
+                    </label>
+                    <label class="flex flex-col gap-1">
+                      <span class="text-xs font-medium text-slate-600">Montant</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        [formControl]="operationForm.controls.montant"
+                        class="w-28 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                      />
+                    </label>
+                    @if (!ligne.date && !ligne.compteDestinationId) {
+                      <label class="flex flex-col gap-1">
+                        <span class="text-xs font-medium text-slate-600">
+                          Virement vers (optionnel)
+                        </span>
+                        <select
+                          [formControl]="operationForm.controls.compteDestinationId"
+                          class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                        >
+                          <option value="">Aucun — opération simple</option>
+                          @for (compte of comptesDestination(); track compte.id) {
+                            <option [value]="compte.id">{{ compte.nom }}</option>
+                          }
+                        </select>
+                      </label>
+                    }
+                    @if (!operationVersCompte()) {
+                      <label class="flex flex-col gap-1">
+                        <span class="text-xs font-medium text-slate-600">Statut</span>
+                        <select
+                          [formControl]="operationForm.controls.statut"
+                          class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                        >
+                          @for (statut of statutsOperation; track statut.valeur) {
+                            <option [value]="statut.valeur">{{ statut.libelle }}</option>
+                          }
+                        </select>
+                      </label>
+                      <label class="flex flex-col gap-1">
+                        <span class="text-xs font-medium text-slate-600">Moyen de paiement</span>
+                        <select
+                          [formControl]="operationForm.controls.moyenPaiement"
+                          class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                        >
+                          @for (moyen of moyensPaiement; track moyen.valeur) {
+                            <option [value]="moyen.valeur">{{ moyen.libelle }}</option>
+                          }
+                        </select>
+                      </label>
+                    } @else {
+                      <p class="pb-1.5 text-xs text-slate-500">
+                        Virement réalisé immédiatement (débit du compte budgété).
+                      </p>
+                    }
+                    <div class="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        (click)="creerOperation(ligne)"
+                        class="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-blue-700"
+                      >
+                        Créer
+                      </button>
+                      <button
+                        type="button"
+                        (click)="annulerOperation()"
+                        class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+                      >
+                        Annuler
+                      </button>
+                    </div>
+                    @if (operationForm.invalid && operationForm.touched) {
+                      <small class="w-full text-sm text-red-600">
+                        Le libellé, la date et un montant supérieur à zéro sont requis.
+                      </small>
+                    }
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+  </section>
+} @else {
+  <section
+    class="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-slate-300 bg-white px-6 py-16 text-center"
+  >
+    <p class="text-lg font-medium text-slate-700">Budget introuvable.</p>
+    <a routerLink="/budgets" class="text-sm font-medium text-blue-600 hover:text-blue-700">
+      Retour aux budgets
+    </a>
+  </section>
+}

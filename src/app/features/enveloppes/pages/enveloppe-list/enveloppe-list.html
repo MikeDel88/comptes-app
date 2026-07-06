@@ -1,0 +1,117 @@
+<section>
+  <div class="mb-6 flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900">Enveloppes</h1>
+      <p class="mt-1 text-sm text-slate-500">
+        Dépenses sans date précise ajoutées automatiquement aux nouveaux budgets lorsqu'elles sont
+        actives.
+      </p>
+    </div>
+    <a
+      routerLink="nouvelle"
+      class="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+    >
+      Nouvelle enveloppe
+    </a>
+  </div>
+
+  @if (groupes().length === 0) {
+    <div
+      class="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-slate-300 bg-white px-6 py-16 text-center"
+    >
+      <p class="text-lg font-medium text-slate-700">Aucune enveloppe pour le moment.</p>
+      <p class="text-sm text-slate-500">
+        Ajoutez vos enveloppes de dépenses (courses, loisirs…) pour les retrouver dans chaque
+        budget.
+      </p>
+    </div>
+  } @else {
+    <p class="mb-4 text-sm text-slate-600">
+      Total mensuel des enveloppes actives, tous comptes confondus :
+      <span class="font-semibold text-red-600">{{ totalActives() | number: '1.2-2' }}&nbsp;€</span>
+    </p>
+
+    <div class="flex flex-col gap-8">
+      @for (groupe of groupes(); track groupe.compteId) {
+        <div>
+          <div class="mb-3 flex items-baseline gap-2 border-b border-slate-200 pb-2">
+            <h2 class="text-lg font-semibold text-slate-900">{{ groupe.nomCompte }}</h2>
+            @if (groupe.typeCompte) {
+              <span class="text-sm text-slate-500">{{ groupe.typeCompte }}</span>
+            }
+            <span class="ml-auto text-sm text-slate-500">
+              Enveloppes actives :
+              <span class="font-semibold text-red-600"
+                >{{ groupe.totalActives | number: '1.2-2' }}&nbsp;€</span
+              >
+            </span>
+          </div>
+
+          <ul class="flex flex-col gap-3">
+            @for (enveloppe of groupe.enveloppes; track enveloppe.id) {
+              <li
+                class="flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                [class.opacity-60]="!enveloppe.actif"
+              >
+                <div class="min-w-0 flex-1">
+                  <a
+                    [routerLink]="[enveloppe.id, 'modifier']"
+                    class="text-base font-semibold text-slate-900 hover:text-blue-700"
+                  >
+                    {{ enveloppe.libelle }}
+                  </a>
+                </div>
+
+                <span class="text-sm font-semibold text-slate-900">
+                  {{ enveloppe.montant | number: '1.2-2' }}&nbsp;€
+                </span>
+
+                <button
+                  type="button"
+                  (click)="basculerActif(enveloppe)"
+                  class="rounded-lg border px-3 py-1.5 text-sm font-medium transition"
+                  [class.border-emerald-300]="enveloppe.actif"
+                  [class.bg-emerald-50]="enveloppe.actif"
+                  [class.text-emerald-700]="enveloppe.actif"
+                  [class.border-slate-300]="!enveloppe.actif"
+                  [class.bg-white]="!enveloppe.actif"
+                  [class.text-slate-500]="!enveloppe.actif"
+                >
+                  {{ enveloppe.actif ? 'Active' : 'Inactive' }}
+                </button>
+
+                @if (confirmationSuppressionId() === enveloppe.id) {
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-600">Supprimer cette enveloppe ?</span>
+                    <button
+                      type="button"
+                      (click)="confirmerSuppression(enveloppe)"
+                      class="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-red-700"
+                    >
+                      Oui
+                    </button>
+                    <button
+                      type="button"
+                      (click)="refuserSuppression()"
+                      class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                    >
+                      Non
+                    </button>
+                  </div>
+                } @else {
+                  <button
+                    type="button"
+                    (click)="demanderSuppression(enveloppe.id)"
+                    class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                  >
+                    Supprimer
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  }
+</section>

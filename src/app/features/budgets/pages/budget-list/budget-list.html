@@ -1,0 +1,119 @@
+<section>
+  <div class="mb-6 flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900">Budgets mensuels</h1>
+      <p class="mt-1 text-sm text-slate-500">
+        Un budget par mois et par compte courant ou joint, pour suivre votre reste à vivre.
+      </p>
+    </div>
+    <a
+      routerLink="nouveau"
+      class="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+    >
+      Nouveau budget
+    </a>
+  </div>
+
+  @if (groupes().length === 0) {
+    <div
+      class="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-slate-300 bg-white px-6 py-16 text-center"
+    >
+      <p class="text-lg font-medium text-slate-700">Aucun budget pour le moment.</p>
+      <p class="text-sm text-slate-500">
+        Créez le budget d'un mois pour connaître votre reste à vivre.
+      </p>
+    </div>
+  } @else {
+    <div class="flex flex-col gap-8">
+      @for (groupe of groupes(); track groupe.compteId) {
+        <div>
+          <div class="mb-3 flex items-baseline gap-2 border-b border-slate-200 pb-2">
+            <h2 class="text-lg font-semibold text-slate-900">{{ groupe.nomCompte }}</h2>
+            @if (groupe.typeCompte) {
+              <span class="text-sm text-slate-500">{{ groupe.typeCompte }}</span>
+            }
+            <span class="ml-auto text-sm text-slate-500">
+              {{ groupe.budgets.length }} budget{{ groupe.budgets.length > 1 ? 's' : '' }}
+            </span>
+          </div>
+
+          <ul class="flex flex-col gap-3">
+            @for (item of groupe.budgets; track item.budget.id) {
+              <li
+                class="flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+              >
+                <div class="min-w-0 flex-1">
+                  <a
+                    [routerLink]="[item.budget.id]"
+                    class="text-base font-semibold capitalize text-slate-900 hover:text-blue-700"
+                  >
+                    {{ item.libelleMois }}
+                  </a>
+                </div>
+
+                <dl class="flex items-center gap-6 text-sm">
+                  <div class="text-right">
+                    <dt class="text-slate-500">Revenus</dt>
+                    <dd class="font-semibold text-emerald-600">
+                      {{ item.synthese.totalRevenus | number: '1.2-2' }}&nbsp;€
+                    </dd>
+                  </div>
+                  <div class="text-right">
+                    <dt class="text-slate-500">Dépenses</dt>
+                    <dd class="font-semibold text-red-600">
+                      {{ item.synthese.totalDepenses | number: '1.2-2' }}&nbsp;€
+                    </dd>
+                  </div>
+                  <div class="text-right">
+                    <dt class="text-slate-500">Reste à vivre</dt>
+                    <dd
+                      class="font-semibold"
+                      [class.text-emerald-600]="item.synthese.resteAVivre >= 0"
+                      [class.text-red-600]="item.synthese.resteAVivre < 0"
+                    >
+                      {{ item.synthese.resteAVivre | number: '1.2-2' }}&nbsp;€
+                    </dd>
+                    @if (item.synthese.totalEnveloppes > 0) {
+                      <dd class="text-xs text-slate-500">
+                        hors enveloppes :
+                        {{ item.synthese.resteAVivreHorsEnveloppes | number: '1.2-2' }}&nbsp;€
+                      </dd>
+                    }
+                  </div>
+                </dl>
+
+                @if (confirmationSuppressionId() === item.budget.id) {
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-600">Supprimer ce budget ?</span>
+                    <button
+                      type="button"
+                      (click)="confirmerSuppression(item.budget)"
+                      class="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-red-700"
+                    >
+                      Oui
+                    </button>
+                    <button
+                      type="button"
+                      (click)="refuserSuppression()"
+                      class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                    >
+                      Non
+                    </button>
+                  </div>
+                } @else {
+                  <button
+                    type="button"
+                    (click)="demanderSuppression(item.budget.id)"
+                    class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                  >
+                    Supprimer
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  }
+</section>

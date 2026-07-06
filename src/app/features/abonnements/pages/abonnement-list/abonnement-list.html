@@ -1,0 +1,131 @@
+<section>
+  <div class="mb-6 flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900">Abonnements</h1>
+      <p class="mt-1 text-sm text-slate-500">
+        Prélèvements réguliers ajoutés automatiquement aux nouveaux budgets lorsqu'ils sont actifs.
+      </p>
+    </div>
+    <a
+      routerLink="nouveau"
+      class="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+    >
+      Nouvel abonnement
+    </a>
+  </div>
+
+  @if (groupes().length === 0) {
+    <div
+      class="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-slate-300 bg-white px-6 py-16 text-center"
+    >
+      <p class="text-lg font-medium text-slate-700">Aucun abonnement pour le moment.</p>
+      <p class="text-sm text-slate-500">
+        Ajoutez vos prélèvements réguliers (Netflix, assurance…) pour les retrouver dans chaque
+        budget.
+      </p>
+    </div>
+  } @else {
+    <p class="mb-4 text-sm text-slate-600">
+      Total mensuel des débits actifs, tous comptes confondus :
+      <span class="font-semibold text-red-600"
+        >{{ totalDebitsActifs() | number: '1.2-2' }}&nbsp;€</span
+      >
+    </p>
+
+    <div class="flex flex-col gap-8">
+      @for (groupe of groupes(); track groupe.compteId) {
+        <div>
+          <div class="mb-3 flex items-baseline gap-2 border-b border-slate-200 pb-2">
+            <h2 class="text-lg font-semibold text-slate-900">{{ groupe.nomCompte }}</h2>
+            @if (groupe.typeCompte) {
+              <span class="text-sm text-slate-500">{{ groupe.typeCompte }}</span>
+            }
+            <span class="ml-auto text-sm text-slate-500">
+              Débits actifs :
+              <span class="font-semibold text-red-600"
+                >{{ groupe.totalDebitsActifs | number: '1.2-2' }}&nbsp;€</span
+              >
+            </span>
+          </div>
+
+          <ul class="flex flex-col gap-3">
+            @for (abonnement of groupe.abonnements; track abonnement.id) {
+              <li
+                class="flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                [class.opacity-60]="!abonnement.actif"
+              >
+                <div class="min-w-0 flex-1">
+                  <a
+                    [routerLink]="[abonnement.id, 'modifier']"
+                    class="text-base font-semibold text-slate-900 hover:text-blue-700"
+                  >
+                    {{ abonnement.libelle }}
+                  </a>
+                  <p class="text-sm text-slate-500">
+                    Prélevé le {{ abonnement.jourPrelevement }} de chaque mois
+                  </p>
+                </div>
+
+                <span
+                  class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                  [class.bg-red-50]="abonnement.sens === 'debit'"
+                  [class.text-red-700]="abonnement.sens === 'debit'"
+                  [class.bg-emerald-50]="abonnement.sens === 'credit'"
+                  [class.text-emerald-700]="abonnement.sens === 'credit'"
+                >
+                  {{ abonnement.sens === 'debit' ? 'Débit' : 'Crédit' }}
+                </span>
+
+                <span class="text-sm font-semibold text-slate-900">
+                  {{ abonnement.montant | number: '1.2-2' }}&nbsp;€
+                </span>
+
+                <button
+                  type="button"
+                  (click)="basculerActif(abonnement)"
+                  class="rounded-lg border px-3 py-1.5 text-sm font-medium transition"
+                  [class.border-emerald-300]="abonnement.actif"
+                  [class.bg-emerald-50]="abonnement.actif"
+                  [class.text-emerald-700]="abonnement.actif"
+                  [class.border-slate-300]="!abonnement.actif"
+                  [class.bg-white]="!abonnement.actif"
+                  [class.text-slate-500]="!abonnement.actif"
+                >
+                  {{ abonnement.actif ? 'Actif' : 'Inactif' }}
+                </button>
+
+                @if (confirmationSuppressionId() === abonnement.id) {
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm text-slate-600">Supprimer cet abonnement ?</span>
+                    <button
+                      type="button"
+                      (click)="confirmerSuppression(abonnement)"
+                      class="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-red-700"
+                    >
+                      Oui
+                    </button>
+                    <button
+                      type="button"
+                      (click)="refuserSuppression()"
+                      class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                    >
+                      Non
+                    </button>
+                  </div>
+                } @else {
+                  <button
+                    type="button"
+                    (click)="demanderSuppression(abonnement.id)"
+                    class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                  >
+                    Supprimer
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  }
+</section>

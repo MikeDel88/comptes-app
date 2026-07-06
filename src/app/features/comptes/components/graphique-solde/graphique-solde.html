@@ -1,0 +1,103 @@
+@if (points().length > 1) {
+  <div>
+    <div class="mb-2 flex h-5 items-baseline justify-between text-sm">
+      @if (pointSurvole(); as point) {
+        <span class="text-slate-500">{{ point.date | date: 'dd/MM/yyyy' }}</span>
+        <span
+          class="font-semibold tabular-nums"
+          [class]="point.solde < 0 ? 'text-red-600' : 'text-slate-900'"
+        >
+          {{ point.solde | number: '1.2-2' }}&nbsp;€
+        </span>
+      } @else {
+        <span class="text-slate-500">30 derniers jours</span>
+      }
+    </div>
+
+    <svg
+      [attr.viewBox]="'0 0 ' + largeur + ' ' + hauteur"
+      class="w-full"
+      role="img"
+      aria-label="Évolution du solde sur les 30 derniers jours"
+      (mousemove)="survoler($event)"
+      (mouseleave)="quitter()"
+    >
+      <defs>
+        <linearGradient id="degrade-solde" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#2563eb" stop-opacity="0.18" />
+          <stop offset="100%" stop-color="#2563eb" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+
+      @for (graduation of graduationsY(); track graduation.valeur) {
+        <line
+          [attr.x1]="marge.gauche"
+          [attr.x2]="largeur - marge.droite"
+          [attr.y1]="graduation.y"
+          [attr.y2]="graduation.y"
+          stroke="#e2e8f0"
+          stroke-width="1"
+        />
+        <text
+          [attr.x]="marge.gauche - 8"
+          [attr.y]="graduation.y + 3"
+          text-anchor="end"
+          class="fill-slate-400 text-[10px] tabular-nums"
+        >
+          {{ graduation.valeur | number: '1.0-0' }}
+        </text>
+      }
+
+      @if (ligneZero(); as zero) {
+        <line
+          [attr.x1]="marge.gauche"
+          [attr.x2]="largeur - marge.droite"
+          [attr.y1]="zero"
+          [attr.y2]="zero"
+          stroke="#f43f5e"
+          stroke-width="1"
+          stroke-dasharray="4 3"
+        />
+      }
+
+      <path [attr.d]="aire()" fill="url(#degrade-solde)" />
+      <path
+        [attr.d]="ligne()"
+        fill="none"
+        stroke="#2563eb"
+        stroke-width="2"
+        stroke-linejoin="round"
+        stroke-linecap="round"
+      />
+
+      @if (pointSurvole(); as point) {
+        <line
+          [attr.x1]="point.x"
+          [attr.x2]="point.x"
+          [attr.y1]="marge.haut"
+          [attr.y2]="hauteur - marge.bas"
+          stroke="#94a3b8"
+          stroke-width="1"
+          stroke-dasharray="2 3"
+        />
+        <circle [attr.cx]="point.x" [attr.cy]="point.y" r="4" fill="#2563eb" stroke="#fff" stroke-width="2" />
+      }
+
+      <text
+        [attr.x]="marge.gauche"
+        [attr.y]="hauteur - 8"
+        class="fill-slate-400 text-[10px]"
+      >
+        {{ points()[0].date | date: 'dd/MM' }}
+      </text>
+      <text
+        [attr.x]="largeur - marge.droite"
+        [attr.y]="hauteur - 8"
+        text-anchor="end"
+        class="fill-slate-400 text-[10px]"
+      >
+        {{ points()[points().length - 1].date | date: 'dd/MM' }}
+      </text>
+    </svg>
+  </div>
+}

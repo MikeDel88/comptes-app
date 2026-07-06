@@ -1,0 +1,116 @@
+<section class="mx-auto max-w-lg">
+  <h1 class="mb-6 text-2xl font-bold tracking-tight text-slate-900">
+    {{ modeEdition() ? "Modifier l'abonnement" : 'Nouvel abonnement' }}
+  </h1>
+
+  <form
+    [formGroup]="form"
+    (ngSubmit)="enregistrer()"
+    class="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+  >
+    <label class="flex flex-col gap-1.5">
+      <span class="text-sm font-medium text-slate-700">Compte prélevé</span>
+      <select
+        formControlName="compteId"
+        class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+      >
+        <option value="" disabled>Choisir un compte…</option>
+        @for (compte of comptesEligibles(); track compte.id) {
+          <option [value]="compte.id">{{ compte.nom }}</option>
+        }
+      </select>
+      <small class="text-sm text-slate-500">Compte courant ou joint uniquement.</small>
+      @if (form.controls.compteId.invalid && form.controls.compteId.touched) {
+        <small class="text-sm text-red-600">Le compte est requis.</small>
+      }
+    </label>
+
+    <label class="flex flex-col gap-1.5">
+      <span class="text-sm font-medium text-slate-700">Libellé</span>
+      <input
+        type="text"
+        formControlName="libelle"
+        placeholder="Ex. : Netflix, Macif…"
+        class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+      />
+      @if (form.controls.libelle.invalid && form.controls.libelle.touched) {
+        <small class="text-sm text-red-600">Le libellé est requis.</small>
+      }
+    </label>
+
+    <label class="flex flex-col gap-1.5">
+      <span class="text-sm font-medium text-slate-700">Montant</span>
+      <input
+        type="number"
+        step="0.01"
+        min="0.01"
+        formControlName="montant"
+        class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+      />
+      @if (form.controls.montant.invalid && form.controls.montant.touched) {
+        <small class="text-sm text-red-600">Le montant doit être supérieur à zéro.</small>
+      }
+    </label>
+
+    <label class="flex flex-col gap-1.5">
+      <span class="text-sm font-medium text-slate-700">Jour de prélèvement</span>
+      <input
+        type="number"
+        min="1"
+        max="31"
+        step="1"
+        formControlName="jourPrelevement"
+        class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+      />
+      <small class="text-sm text-slate-500">
+        Jour du mois (1 à 31). Ramené au dernier jour pour les mois plus courts.
+      </small>
+      @if (form.controls.jourPrelevement.invalid && form.controls.jourPrelevement.touched) {
+        <small class="text-sm text-red-600">
+          Le jour de prélèvement doit être un entier entre 1 et 31.
+        </small>
+      }
+    </label>
+
+    <label class="flex flex-col gap-1.5">
+      <span class="text-sm font-medium text-slate-700">Sens</span>
+      <select
+        formControlName="sens"
+        class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+      >
+        @for (sens of sensAbonnement; track sens.valeur) {
+          <option [value]="sens.valeur">{{ sens.libelle }}</option>
+        }
+      </select>
+      <small class="text-sm text-slate-500">
+        Débit : ajouté en dépense du budget. Crédit : ajouté en revenu.
+      </small>
+    </label>
+
+    <label class="flex items-center gap-2.5">
+      <input
+        type="checkbox"
+        formControlName="actif"
+        class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+      />
+      <span class="text-sm font-medium text-slate-700">
+        Actif (ajouté automatiquement aux nouveaux budgets)
+      </span>
+    </label>
+
+    <div class="mt-2 flex items-center gap-3">
+      <button
+        type="submit"
+        class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+      >
+        Enregistrer
+      </button>
+      <a
+        routerLink="/abonnements"
+        class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+      >
+        Annuler
+      </a>
+    </div>
+  </form>
+</section>

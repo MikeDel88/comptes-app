@@ -1,0 +1,276 @@
+@if (compte(); as compte) {
+  <section class="mx-auto max-w-3xl">
+    <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Opérations</h1>
+        <p class="mt-1 text-sm text-slate-500">
+          {{ compte.nom }} — solde
+          <span
+            class="font-semibold tabular-nums"
+            [class]="compte.solde < 0 ? 'text-red-600' : 'text-slate-700'"
+          >
+            {{ compte.solde | number: '1.2-2' }}&nbsp;€
+          </span>
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <a
+          routerLink="nouvelle"
+          class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+        >
+          <span aria-hidden="true">+</span>
+          Nouvelle opération
+        </a>
+        <a
+          [routerLink]="['/comptes', compte.id]"
+          class="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+        >
+          Retour au compte
+        </a>
+      </div>
+    </header>
+
+    @if (operations().length === 0) {
+      <div
+        class="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-slate-300 bg-white px-6 py-16 text-center"
+      >
+        <p class="text-lg font-medium text-slate-700">Aucune opération pour le moment</p>
+        <p class="text-sm text-slate-500">Enregistrez un dépôt ou un retrait sur ce compte.</p>
+        <a
+          routerLink="nouvelle"
+          class="mt-2 inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+        >
+          Nouvelle opération
+        </a>
+      </div>
+    } @else {
+      <div class="flex flex-col gap-6">
+        @if (groupesAVenir().length > 0) {
+          <section class="rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/50 p-4">
+            <h2 class="mb-4 text-xs font-bold uppercase tracking-widest text-amber-700">À venir</h2>
+            <div class="flex flex-col gap-5">
+              @for (groupe of groupesAVenir(); track groupe.date) {
+                <ng-container *ngTemplateOutlet="groupeTpl; context: { $implicit: groupe }" />
+              }
+            </div>
+          </section>
+        }
+        @for (groupe of groupesPasses(); track groupe.date) {
+          <ng-container *ngTemplateOutlet="groupeTpl; context: { $implicit: groupe }" />
+        }
+      </div>
+    }
+
+    <ng-template #groupeTpl let-groupe>
+      <section>
+        <header class="mb-2 flex items-baseline justify-between gap-4 px-1">
+          <h2 class="text-sm font-semibold tracking-wide text-slate-500 first-letter:uppercase">
+            {{ groupe.date | date: 'EEEE d MMMM y' }}
+          </h2>
+          <p
+            class="text-sm font-semibold tabular-nums"
+            [class]="groupe.total < 0 ? 'text-red-600' : 'text-emerald-600'"
+          >
+            {{ groupe.total | number: '1.2-2' }}&nbsp;€
+          </p>
+        </header>
+        <ul
+          class="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white shadow-sm"
+        >
+          @for (operation of groupe.operations; track operation.id) {
+            <li class="flex flex-wrap items-center gap-4 p-4">
+              <div class="flex flex-col items-start gap-1">
+                <span
+                  class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+                  [class]="badgeClasses(operation.type)"
+                >
+                  {{ libelleType(operation.type) }}
+                </span>
+                <span class="relative inline-flex items-center">
+                  <select
+                    class="cursor-pointer appearance-none rounded-full border-0 py-0.5 pl-2.5 pr-6 text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                    [class]="statutBadgeClasses(operation.statut)"
+                    [value]="operation.statut"
+                    [attr.aria-label]="'Statut de ' + operation.libelle"
+                    (change)="changerStatut(operation, $event)"
+                  >
+                    @for (statut of statutsOperation; track statut.valeur) {
+                      <option
+                        [value]="statut.valeur"
+                        [selected]="statut.valeur === operation.statut"
+                      >
+                        {{ statut.libelle }}
+                      </option>
+                    }
+                  </select>
+                  <span aria-hidden="true" class="pointer-events-none absolute right-2 text-[10px]">
+                    ▾
+                  </span>
+                </span>
+              </div>
+
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-semibold text-slate-900">
+                  {{ operation.libelle }}
+                </p>
+                <p class="text-xs text-slate-500">
+                  {{ libelleMoyenPaiement(operation.moyenPaiement) }}
+                </p>
+                @if (rattachementDe(operation); as rattachement) {
+                  <p class="mt-1 flex flex-wrap items-center gap-1.5">
+                    <span
+                      class="inline-flex items-center rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-800"
+                    >
+                      Budget {{ libelleMois(rattachement.budget.mois) }} ·
+                      {{ rattachement.ligne.libelle }}
+                    </span>
+                    <button
+                      type="button"
+                      class="text-xs font-medium text-slate-500 underline transition hover:text-slate-700"
+                      (click)="detacher(operation)"
+                    >
+                      Détacher
+                    </button>
+                  </p>
+                }
+              </div>
+
+              <p
+                class="text-lg font-bold tabular-nums"
+                [class]="
+                  operation.statut !== 'realise'
+                    ? 'text-slate-400'
+                    : operation.type === 'retrait'
+                      ? 'text-red-600'
+                      : 'text-emerald-600'
+                "
+              >
+                {{ montantSigne(operation) | number: '1.2-2' }}&nbsp;€
+              </p>
+
+              <div class="flex items-center gap-2">
+                @if (confirmationSuppressionId() === operation.id) {
+                  <span class="text-sm font-medium text-slate-700">Supprimer&nbsp;?</span>
+                  <button
+                    type="button"
+                    class="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-red-700"
+                    (click)="confirmerSuppression(operation)"
+                  >
+                    Oui
+                  </button>
+                  <button
+                    type="button"
+                    class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                    (click)="annulerSuppression()"
+                  >
+                    Non
+                  </button>
+                } @else {
+                  @if (!rattachementDe(operation) && rattachementOuvertId() !== operation.id) {
+                    <button
+                      type="button"
+                      class="rounded-lg border border-violet-300 bg-white px-3 py-1.5 text-sm font-medium text-violet-700 transition hover:bg-violet-50"
+                      (click)="ouvrirRattachement(operation)"
+                    >
+                      Budget
+                    </button>
+                  }
+                  <a
+                    [routerLink]="[operation.id, 'modifier']"
+                    class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                  >
+                    Modifier
+                  </a>
+                  <button
+                    type="button"
+                    class="rounded-lg px-3 py-1.5 text-sm font-medium text-red-600 transition hover:bg-red-50"
+                    (click)="demanderSuppression(operation.id)"
+                  >
+                    Supprimer
+                  </button>
+                }
+              </div>
+
+              @if (rattachementOuvertId() === operation.id) {
+                <div class="w-full rounded-xl border border-violet-200 bg-violet-50/60 p-4">
+                  <p class="mb-3 text-sm font-semibold text-violet-900">
+                    Rattacher à une ligne de budget
+                  </p>
+                  <div class="flex flex-wrap items-end gap-3">
+                    <label class="flex flex-col gap-1.5">
+                      <span class="text-xs font-medium text-slate-700">Mois du budget</span>
+                      <input
+                        type="month"
+                        [value]="moisRecherche()"
+                        (change)="changerMoisRecherche($event)"
+                        class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm shadow-sm transition focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-100"
+                      />
+                    </label>
+                    @if (budgetRecherche(); as budget) {
+                      @if (lignesRattachables().length > 0) {
+                        <label class="flex min-w-48 flex-1 flex-col gap-1.5">
+                          <span class="text-xs font-medium text-slate-700">Ligne du budget</span>
+                          <select
+                            [value]="ligneChoisieId()"
+                            (change)="choisirLigne($event)"
+                            class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm shadow-sm transition focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-100"
+                          >
+                            <option value="" disabled [selected]="ligneChoisieId() === ''">
+                              Choisir une ligne…
+                            </option>
+                            @for (ligne of lignesRattachables(); track ligne.id) {
+                              <option [value]="ligne.id" [selected]="ligne.id === ligneChoisieId()">
+                                {{ ligne.libelle }} — {{ ligne.montant | number: '1.2-2' }}&nbsp;€
+                                {{ ligne.date ? '' : '(enveloppe)' }}
+                              </option>
+                            }
+                          </select>
+                        </label>
+                        <button
+                          type="button"
+                          class="rounded-lg bg-violet-600 px-4 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+                          [disabled]="!ligneChoisieId()"
+                          (click)="rattacher(operation)"
+                        >
+                          Rattacher
+                        </button>
+                      } @else {
+                        <p class="pb-1.5 text-sm text-slate-600">
+                          Aucune ligne compatible dans le budget de
+                          {{ libelleMois(budget.mois) }}.
+                        </p>
+                      }
+                    } @else if (moisRecherche()) {
+                      <p class="pb-1.5 text-sm text-slate-600">
+                        Aucun budget pour ce compte en {{ libelleMois(moisRecherche()) }}.
+                      </p>
+                    }
+                    <button
+                      type="button"
+                      class="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-violet-100"
+                      (click)="fermerRattachement()"
+                    >
+                      Annuler
+                    </button>
+                  </div>
+                  @if (erreurRattachement(); as erreur) {
+                    <p class="mt-2 text-sm text-red-600">{{ erreur }}</p>
+                  }
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    </ng-template>
+  </section>
+} @else {
+  <div
+    class="mx-auto flex max-w-2xl flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-slate-300 bg-white px-6 py-16 text-center"
+  >
+    <p class="text-lg font-medium text-slate-700">Compte introuvable</p>
+    <a routerLink="/comptes" class="text-sm font-medium text-blue-600 hover:underline">
+      Retour à la liste des comptes
+    </a>
+  </div>
+}

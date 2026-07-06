@@ -1,0 +1,80 @@
+<section class="mx-auto max-w-3xl">
+  <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900">Virements</h1>
+      <p class="mt-1 text-sm text-slate-500">Historique des virements entre vos comptes.</p>
+    </div>
+    <a
+      routerLink="nouveau"
+      class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+    >
+      <span aria-hidden="true">+</span>
+      Nouveau virement
+    </a>
+  </header>
+
+  @if (virements().length === 0) {
+    <div
+      class="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-slate-300 bg-white px-6 py-16 text-center"
+    >
+      <p class="text-lg font-medium text-slate-700">Aucun virement pour le moment</p>
+      <p class="text-sm text-slate-500">Transférez de l'argent d'un compte à un autre.</p>
+      <a
+        routerLink="nouveau"
+        class="mt-2 inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+      >
+        Nouveau virement
+      </a>
+    </div>
+  } @else {
+    <ul class="flex flex-col gap-3">
+      @for (virement of virements(); track virement.id) {
+        <li
+          class="flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+        >
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-sm font-semibold text-slate-900">{{ virement.libelle }}</p>
+            <p class="text-xs text-slate-500">
+              {{ virement.date | date: 'dd/MM/yyyy' }} —
+              {{ nomCompte(virement.compteSourceId) }}
+              <span aria-hidden="true">→</span>
+              {{ nomCompte(virement.compteDestinationId) }}
+            </p>
+          </div>
+
+          <p class="text-lg font-bold tabular-nums text-slate-900">
+            {{ virement.montant | number: '1.2-2' }}&nbsp;€
+          </p>
+
+          <div class="flex items-center gap-2">
+            @if (confirmationAnnulationId() === virement.id) {
+              <span class="text-sm font-medium text-slate-700">Annuler ce virement&nbsp;?</span>
+              <button
+                type="button"
+                class="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-red-700"
+                (click)="confirmerAnnulation(virement)"
+              >
+                Oui
+              </button>
+              <button
+                type="button"
+                class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                (click)="refuserAnnulation()"
+              >
+                Non
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="rounded-lg px-3 py-1.5 text-sm font-medium text-red-600 transition hover:bg-red-50"
+                (click)="demanderAnnulation(virement.id)"
+              >
+                Annuler
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>

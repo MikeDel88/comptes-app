@@ -1,0 +1,66 @@
+<section class="mx-auto max-w-lg">
+  <h1 class="mb-6 text-2xl font-bold tracking-tight text-slate-900">
+    {{ modeEdition() ? 'Modifier le compte' : 'Nouveau compte' }}
+  </h1>
+
+  <form
+    [formGroup]="form"
+    (ngSubmit)="enregistrer()"
+    class="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+  >
+    <label class="flex flex-col gap-1.5">
+      <span class="text-sm font-medium text-slate-700">Nom du compte</span>
+      <input
+        type="text"
+        formControlName="nom"
+        placeholder="Ex. : Compte principal"
+        class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+      />
+      @if (form.controls.nom.invalid && form.controls.nom.touched) {
+        <small class="text-sm text-red-600">Le nom est requis.</small>
+      }
+    </label>
+
+    <label class="flex flex-col gap-1.5">
+      <span class="text-sm font-medium text-slate-700">Type de compte</span>
+      <select
+        formControlName="type"
+        class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+      >
+        @for (type of typesCompte; track type.valeur) {
+          <option [value]="type.valeur">{{ type.libelle }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="flex flex-col gap-1.5">
+      <span class="text-sm font-medium text-slate-700">Solde initial</span>
+      <input
+        type="number"
+        step="0.01"
+        formControlName="soldeInitial"
+        class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
+      />
+      @if (modeEdition()) {
+        <small class="text-sm text-slate-500">
+          Le solde évolue via les opérations et n'est pas modifiable ici.
+        </small>
+      }
+    </label>
+
+    <div class="mt-2 flex items-center gap-3">
+      <button
+        type="submit"
+        class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+      >
+        Enregistrer
+      </button>
+      <a
+        routerLink="/comptes"
+        class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+      >
+        Annuler
+      </a>
+    </div>
+  </form>
+</section>

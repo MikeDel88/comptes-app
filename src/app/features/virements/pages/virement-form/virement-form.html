@@ -1,0 +1,129 @@
+<section class="mx-auto max-w-lg">
+  <h1 class="mb-1 text-2xl font-bold tracking-tight text-slate-900">Nouveau virement</h1>
+  <p class="mb-6 text-sm text-slate-500">
+    Le compte source est débité et le compte destination crédité en une seule opération.
+  </p>
+
+  @if (comptes().length < 2) {
+    <div
+      class="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-slate-300 bg-white px-6 py-16 text-center"
+    >
+      <p class="text-lg font-medium text-slate-700">
+        Il faut au moins deux comptes pour effectuer un virement.
+      </p>
+      <a
+        routerLink="/comptes/nouveau"
+        class="mt-2 inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+      >
+        Créer un compte
+      </a>
+    </div>
+  } @else {
+    <form
+      [formGroup]="form"
+      (ngSubmit)="effectuer()"
+      class="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+    >
+      <label class="flex flex-col gap-1.5">
+        <span class="text-sm font-medium text-slate-700">Compte à débiter</span>
+        <select
+          formControlName="compteSourceId"
+          class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+        >
+          <option value="" disabled>Choisir un compte…</option>
+          @for (compte of comptes(); track compte.id) {
+            <option [value]="compte.id">{{ compte.nom }}</option>
+          }
+        </select>
+        @if (compteSource(); as source) {
+          <small class="text-sm text-slate-500">
+            Solde actuel : {{ source.solde | number: '1.2-2' }}&nbsp;€
+          </small>
+        }
+        @if (form.controls.compteSourceId.invalid && form.controls.compteSourceId.touched) {
+          <small class="text-sm text-red-600">Le compte à débiter est requis.</small>
+        }
+      </label>
+
+      <label class="flex flex-col gap-1.5">
+        <span class="text-sm font-medium text-slate-700">Compte à créditer</span>
+        <select
+          formControlName="compteDestinationId"
+          class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+        >
+          <option value="" disabled>Choisir un compte…</option>
+          @for (compte of comptes(); track compte.id) {
+            <option [value]="compte.id">{{ compte.nom }}</option>
+          }
+        </select>
+        @if (memesComptes()) {
+          <small class="text-sm text-red-600">
+            Le compte à créditer doit être différent du compte à débiter.
+          </small>
+        } @else if (
+          form.controls.compteDestinationId.invalid && form.controls.compteDestinationId.touched
+        ) {
+          <small class="text-sm text-red-600">Le compte à créditer est requis.</small>
+        }
+      </label>
+
+      <label class="flex flex-col gap-1.5">
+        <span class="text-sm font-medium text-slate-700">Libellé</span>
+        <input
+          type="text"
+          formControlName="libelle"
+          placeholder="Ex. : Épargne mensuelle…"
+          class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+        />
+        @if (form.controls.libelle.invalid && form.controls.libelle.touched) {
+          <small class="text-sm text-red-600">Le libellé est requis.</small>
+        }
+      </label>
+
+      <label class="flex flex-col gap-1.5">
+        <span class="text-sm font-medium text-slate-700">Date du virement</span>
+        <input
+          type="date"
+          formControlName="date"
+          class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+        />
+        @if (form.controls.date.invalid && form.controls.date.touched) {
+          <small class="text-sm text-red-600">La date est requise.</small>
+        }
+      </label>
+
+      <label class="flex flex-col gap-1.5">
+        <span class="text-sm font-medium text-slate-700">Montant</span>
+        <input
+          type="number"
+          step="0.01"
+          min="0"
+          formControlName="montant"
+          class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+        />
+        @if (form.controls.montant.invalid && form.controls.montant.touched) {
+          <small class="text-sm text-red-600">Le montant doit être supérieur à zéro.</small>
+        } @else if (soldeInsuffisant()) {
+          <small class="text-sm text-amber-600">
+            Attention : le solde du compte source est insuffisant, il passera à découvert.
+          </small>
+        }
+      </label>
+
+      <div class="mt-2 flex items-center gap-3">
+        <button
+          type="submit"
+          class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+        >
+          Effectuer le virement
+        </button>
+        <a
+          routerLink="/virements"
+          class="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+        >
+          Annuler
+        </a>
+      </div>
+    </form>
+  }
+</section>

@@ -1,0 +1,170 @@
+<section class="flex flex-col gap-8">
+  <div>
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Accueil</h1>
+    <p class="mt-1 text-sm text-slate-500">
+      Vue d'ensemble des comptes et ajout rapide d'une opération.
+    </p>
+  </div>
+
+  <div class="grid gap-8 lg:grid-cols-2">
+    <form
+      [formGroup]="form"
+      (ngSubmit)="ajouter()"
+      class="flex h-fit flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+    >
+      <div>
+        <h2 class="text-lg font-semibold text-slate-900">Ajout rapide d'opération</h2>
+        <p class="mt-1 text-sm text-slate-500">
+          L'opération est créée avec le statut « en cours » et la date du jour.
+        </p>
+      </div>
+
+      @if (confirmation(); as message) {
+        <p class="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{{ message }}</p>
+      }
+
+      @if (comptes().length === 0) {
+        <p class="text-sm text-slate-500">
+          Aucun compte pour l'instant.
+          <a routerLink="/comptes/nouveau" class="font-medium text-blue-600 hover:underline">
+            Créer un compte
+          </a>
+          pour ajouter des opérations.
+        </p>
+      } @else {
+        <label class="flex flex-col gap-1.5">
+          <span class="text-sm font-medium text-slate-700">Compte</span>
+          <select
+            formControlName="compteId"
+            class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+          >
+            @for (compte of comptes(); track compte.id) {
+              <option [value]="compte.id">{{ compte.nom }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="flex flex-col gap-1.5">
+          <span class="text-sm font-medium text-slate-700">Libellé</span>
+          <input
+            type="text"
+            formControlName="libelle"
+            placeholder="Ex. : Courses, restaurant…"
+            class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+          />
+          @if (form.controls.libelle.invalid && form.controls.libelle.touched) {
+            <small class="text-sm text-red-600">Le libellé est requis.</small>
+          }
+        </label>
+
+        <label class="flex flex-col gap-1.5">
+          <span class="text-sm font-medium text-slate-700">Montant</span>
+          <input
+            type="number"
+            step="0.01"
+            min="0"
+            formControlName="montant"
+            class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+          />
+          @if (form.controls.montant.invalid && form.controls.montant.touched) {
+            <small class="text-sm text-red-600">Le montant doit être supérieur à zéro.</small>
+          }
+        </label>
+
+        @if (!ligneChoisie()) {
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-medium text-slate-700">Type d'opération</span>
+            <select
+              formControlName="type"
+              class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+            >
+              @for (type of typesOperation; track type.valeur) {
+                <option [value]="type.valeur">{{ type.libelle }}</option>
+              }
+            </select>
+          </label>
+        }
+
+        <label class="flex flex-col gap-1.5">
+          <span class="text-sm font-medium text-slate-700">Moyen de paiement</span>
+          <select
+            formControlName="moyenPaiement"
+            class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+          >
+            @for (moyen of moyensPaiement; track moyen.valeur) {
+              <option [value]="moyen.valeur">{{ moyen.libelle }}</option>
+            }
+          </select>
+        </label>
+
+        @if (lignesBudget().length > 0) {
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-medium text-slate-700">
+              Ligne du budget de {{ libelleMoisCourant }} (optionnel)
+            </span>
+            <select
+              formControlName="ligneBudgetId"
+              class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+            >
+              <option value="">Aucune</option>
+              @for (ligne of lignesBudget(); track ligne.id) {
+                <option [value]="ligne.id">{{ libelleLigne(ligne) }}</option>
+              }
+            </select>
+            @if (ligneChoisie()) {
+              <small class="text-sm text-slate-500">
+                Le sens de l'opération (dépôt ou retrait) est déterminé par la ligne choisie.
+              </small>
+            }
+          </label>
+        }
+
+        <div class="mt-2">
+          <button
+            type="submit"
+            class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+          >
+            Ajouter l'opération
+          </button>
+        </div>
+      }
+    </form>
+
+    <div class="flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-semibold text-slate-900">Mes comptes</h2>
+        <a routerLink="/comptes" class="text-sm font-medium text-blue-600 hover:underline">
+          Gérer les comptes
+        </a>
+      </div>
+
+      @if (comptes().length === 0) {
+        <p
+          class="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500"
+        >
+          Aucun compte pour l'instant.
+        </p>
+      }
+
+      @for (compte of comptes(); track compte.id) {
+        <a
+          [routerLink]="['/comptes', compte.id]"
+          class="flex items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm transition hover:border-blue-300 hover:shadow"
+        >
+          <div>
+            <p class="font-medium text-slate-900">{{ compte.nom }}</p>
+            <p class="text-sm text-slate-500">{{ libelleType(compte.type) }}</p>
+          </div>
+          <div class="text-right">
+            <p class="font-semibold text-slate-900">{{ compte.solde | number: '1.2-2' }}&nbsp;€</p>
+            @if (soldeTheorique(compte.id) !== compte.solde) {
+              <p class="text-sm text-slate-500">
+                Théorique : {{ soldeTheorique(compte.id) | number: '1.2-2' }}&nbsp;€
+              </p>
+            }
+          </div>
+        </a>
+      }
+    </div>
+  </div>
+</section>
